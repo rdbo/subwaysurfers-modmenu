@@ -1,0 +1,58 @@
+name: Build Subway Surfers Mod APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "master", "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu ve Alt Modülleri İndir
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Node.js Kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Python Kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Java, Apktool ve Android Build Tools Kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openjdk-17-jdk zipalign apksigner wget
+          sudo wget -q https://githubusercontent.com -O /usr/local/bin/apktool
+          sudo wget -q https://bitbucket.org -O /usr/local/bin/apktool.jar
+          sudo chmod +x /usr/local/bin/apktool /usr/local/bin/apktool.jar
+
+      - name: Python ve Frida Betiklerini Derle
+        run: |
+          pip install requests
+          cd frida-subwaysurf-mod
+          npm install
+          npm run build
+
+      - name: Orijinal Subway Surfers 3.19.0 APK İndir
+        run: |
+          mkdir -p apk
+          wget -O apk/com.kiloo.subwaysurf_3.19.0.apk "https://apkpure.com"
+
+      - name: APK Yamala ve Oluştur
+        run: |
+          python3 patch_apk.py
+          python3 build_apk.py
+
+      - name: Modlu APK Yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: subway-mod-apk
+          path: apk/subway-mod.apk
+          
